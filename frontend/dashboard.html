@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus AI | Recruiter Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 font-sans text-gray-800 p-10">
+
+    <div class="max-w-2xl mx-auto bg-white p-8 rounded-2xl shadow-sm border border-gray-100">
+        
+        <div id="signupSection">
+            <h2 class="text-2xl font-bold mb-4">Create a Recruiter Account</h2>
+            <input type="text" id="signupUser" placeholder="Choose a Username" class="w-full p-3 border rounded-lg mb-3">
+            <input type="password" id="signupPass" placeholder="Choose a Password" class="w-full p-3 border rounded-lg mb-4">
+            <button onclick="handleSignup()" class="w-full bg-blue-600 text-white font-bold py-2 rounded-lg hover:bg-blue-700">Sign Up</button>
+            <p class="text-center mt-4 text-sm text-gray-500">Already have an account? <span onclick="toggleAuth('login')" class="text-blue-600 cursor-pointer hover:underline">Log in here</span>.</p>
+            <p id="signupMessage" class="text-red-500 mt-3 text-sm text-center"></p>
+        </div>
+
+        <div id="loginSection" class="hidden">
+            <h2 class="text-2xl font-bold mb-4">Recruiter Login</h2>
+            <input type="text" id="loginUser" placeholder="Username" class="w-full p-3 border rounded-lg mb-3">
+            <input type="password" id="loginPass" placeholder="Password" class="w-full p-3 border rounded-lg mb-4">
+            <button onclick="handleLogin()" class="w-full bg-blue-600 text-white font-bold py-2 rounded-lg hover:bg-blue-700">Login</button>
+            <p class="text-center mt-4 text-sm text-gray-500">Need an account? <span onclick="toggleAuth('signup')" class="text-blue-600 cursor-pointer hover:underline">Sign up here</span>.</p>
+            <p id="loginMessage" class="text-red-500 mt-3 text-sm text-center"></p>
+        </div>
+
+        <div id="dashboardSection" class="hidden">
+            <h2 class="text-2xl font-bold mb-6 text-blue-600">Configure Role</h2>
+            
+            <label class="block text-sm font-semibold mb-2">Company Name</label>
+            <input type="text" id="companyInput" placeholder="e.g. Google, Microsoft, TechCorp" class="w-full p-3 border rounded-lg mb-4" required>
+
+            <label class="block text-sm font-semibold mb-2">Search or Select Role</label>
+            <input list="roles" id="roleInput" placeholder="e.g., Software Engineer" class="w-full p-3 border rounded-lg mb-4">
+            <datalist id="roles">
+                <option value="Software Engineer">
+                <option value="Data Scientist">
+                <option value="Product Manager">
+                <option value="UI/UX Designer">
+                <option value="DevOps Engineer">
+            </datalist>
+
+            <button onclick="generateJD()" class="bg-purple-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-purple-700 mb-6 transition">
+                ✨ Generate Description with Llama 3.1
+            </button>
+
+            <label class="block text-sm font-semibold mb-2">Generated Job Description</label>
+            <textarea id="jdTextarea" rows="6" class="w-full p-3 border rounded-lg mb-6"></textarea>
+
+            <button onclick="saveAndProceed()" class="w-full bg-green-600 text-white font-bold py-3 rounded-lg hover:bg-green-700">
+                Save & Proceed to Resume Upload
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Switch between Login and Signup views
+        function toggleAuth(view) {
+            if (view === 'login') {
+                document.getElementById('signupSection').classList.add('hidden');
+                document.getElementById('loginSection').classList.remove('hidden');
+                document.getElementById('signupMessage').innerText = "";
+            } else {
+                document.getElementById('loginSection').classList.add('hidden');
+                document.getElementById('signupSection').classList.remove('hidden');
+                document.getElementById('loginMessage').innerText = "";
+            }
+        }
+
+        async function handleSignup() {
+            const user = document.getElementById('signupUser').value;
+            const pass = document.getElementById('signupPass').value;
+            const msgBox = document.getElementById('signupMessage');
+            
+            if (!user || !pass) return msgBox.innerText = "Please fill in all fields.";
+
+            const response = await fetch('/signup', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: user, password: pass })
+            });
+            
+            if (response.ok) {
+                // Force them to the login screen after successful signup
+                alert("Account created successfully! Please log in.");
+                toggleAuth('login');
+                document.getElementById('loginUser').value = user; // Auto-fill username for convenience
+            } else {
+                const data = await response.json();
+                msgBox.innerText = data.message;
+            }
+        }
+
+        async function handleLogin() {
+            const user = document.getElementById('loginUser').value;
+            const pass = document.getElementById('loginPass').value;
+            const msgBox = document.getElementById('loginMessage');
+
+            if (!user || !pass) return msgBox.innerText = "Please fill in all fields.";
+            
+            const response = await fetch('/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: user, password: pass })
+            });
+            
+            if (response.ok) {
+                document.getElementById('loginSection').classList.add('hidden');
+                document.getElementById('dashboardSection').classList.remove('hidden');
+            } else {
+                const data = await response.json();
+                msgBox.innerText = data.message;
+            }
+        }
+
+        async function generateJD() {
+            const company = document.getElementById('companyInput').value;
+            const role = document.getElementById('roleInput').value;
+            const jdBox = document.getElementById('jdTextarea');
+            
+            if (!company || !role) return alert("Please enter both Company Name and Role.");
+            
+            jdBox.value = `Analyzing ${company} standards and generating description via Llama 3.1... Please wait.`;
+            
+            const response = await fetch('/generate_jd', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ company: company, role: role })
+            });
+            
+            const data = await response.json();
+            if (response.ok) {
+                jdBox.value = data.description;
+            } else {
+                jdBox.value = "Error generating description. Make sure Ollama is running.";
+            }
+        }
+
+        function saveAndProceed() {
+            const jd = document.getElementById('jdTextarea').value;
+            if (!jd) return alert("Please generate a description before proceeding.");
+            
+            localStorage.setItem("saved_jd", jd);
+            window.location.href = "/";
+        }
+    </script>
+</body>
+</html>

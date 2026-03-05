@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus AI | Resume Screener</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        .enhancv-spinner {
+            border: 6px solid #f3f3f3; border-top: 6px solid #2563eb; border-radius: 50%;
+            width: 100px; height: 100px; animation: spin 1.2s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        /* SINGLE PERFECT TEMPLATE STYLE */
+        .resume-page {
+            width: 800px; 
+            min-height: 1050px; 
+            background: white; 
+            margin: 0 auto; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15); 
+            padding: 50px;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            color: #1f2937;
+            box-sizing: border-box;
+        }
+        .res-header { border-bottom: 2px solid #1f2937; padding-bottom: 20px; margin-bottom: 30px; text-align: center; }
+        .res-name { font-size: 32px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #111827; margin-bottom: 5px; }
+        .res-role { font-size: 18px; color: #4b5563; font-weight: 600; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 10px; }
+        .res-contact { font-size: 13px; color: #6b7280; }
+        
+        .res-body { display: flex; gap: 40px; }
+        .res-left { width: 35%; }
+        .res-right { width: 65%; }
+        
+        .res-section-title { font-size: 16px; font-weight: 700; color: #111827; text-transform: uppercase; border-bottom: 1px solid #d1d5db; padding-bottom: 5px; margin-bottom: 15px; margin-top: 25px; letter-spacing: 1px;}
+        .res-text { font-size: 13px; line-height: 1.6; color: #374151; }
+        .res-list { list-style-type: square; margin-left: 15px; font-size: 13px; color: #374151; }
+        .res-list li { margin-bottom: 8px; line-height: 1.5; }
+        
+        .exp-item { margin-bottom: 20px; }
+        .exp-title { font-weight: 700; font-size: 14px; color: #111827; }
+    </style>
+</head>
+<body class="bg-blue-50/30 font-sans text-gray-800 min-h-screen flex flex-col">
+
+    <div class="w-full p-4 px-8 flex justify-between items-center bg-white shadow-sm border-b border-gray-100 relative z-50">
+        <div class="flex-1">
+            <h1 class="text-3xl font-extrabold text-gray-900 tracking-tight">Nexus <span class="text-blue-600">AI</span></h1>
+        </div>
+        <div id="welcomeMessage" class="hidden flex-1 text-center">
+            <span class="text-lg text-gray-600">Welcome, <span id="displayUsername" class="font-bold text-blue-600 uppercase tracking-wide"></span></span>
+        </div>
+        <div id="profileMenu" class="hidden flex-1 flex justify-end relative">
+            <button onclick="toggleDropdown()" class="flex items-center gap-3 text-gray-600 hover:text-blue-600 focus:outline-none transition">
+                <img id="navCompanyLogo" class="hidden w-7 h-7 rounded object-contain bg-white border border-gray-200 p-0.5" onerror="this.classList.add('hidden')">
+                <span id="displayEmail" class="font-medium text-sm"></span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </button>
+            <div id="dropdownContent" class="hidden absolute right-0 top-10 mt-2 w-56 bg-white rounded-md shadow-xl border border-gray-100 py-2 z-50">
+                <a href="#" class="px-4 py-3 text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-3 transition">
+                    <svg class="w-5 h-5 text-gray-400" fill="currentColor" viewBox="0 0 20 20"><path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd" fill-rule="evenodd"></path></svg> 
+                    MY PROFILE
+                </a>
+                <hr class="border-gray-100 my-1">
+                <a href="#" onclick="handleLogout()" class="px-4 py-3 text-sm text-red-600 hover:bg-red-50 flex items-center gap-3 transition">
+                    <svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg> 
+                    SIGN-OUT
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="flex-grow flex items-center justify-center p-6">
+        
+        <div id="authContainer" class="bg-white p-10 rounded-3xl shadow-lg border border-gray-100 max-w-md w-full text-center">
+            <h2 class="text-3xl font-bold mb-2 text-gray-800" id="authTitle">Create Account</h2>
+            <p class="text-gray-500 mb-6 text-sm">Sign up to configure the job role and analyze resumes.</p>
+            
+            <input type="text" id="candidateUser" placeholder="Choose Username" class="w-full p-3 border rounded-lg mb-4 outline-none focus:ring-2 focus:ring-blue-500">
+            <input type="email" id="candidateEmail" placeholder="Work Email (e.g. name@tcs.com)" class="w-full p-3 border rounded-lg mb-4 outline-none focus:ring-2 focus:ring-blue-500">
+            
+            <div class="relative w-full mb-4">
+                <input type="password" id="candidatePass" placeholder="Password" class="w-full p-3 border rounded-lg outline-none focus:ring-2 focus:ring-blue-500 pr-10">
+                <button type="button" onclick="togglePasswordVisibility()" class="absolute inset-y-0 right-3 flex items-center text-gray-400 hover:text-gray-700">
+                    <svg id="eyeIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                </button>
+            </div>
+            
+            <button onclick="handleCandidateAuth('signup')" id="signupBtn" class="w-full bg-gray-800 text-white font-bold py-3 rounded-lg mb-4">Sign Up</button>
+            <button onclick="handleCandidateAuth('login')" id="loginBtn" class="w-full bg-blue-600 text-white font-bold py-3 rounded-lg hidden mb-4">Log In</button>
+            
+            <p class="text-sm text-gray-500 mt-2" id="toggleAuthText">Already have an account? <span onclick="toggleCandidateAuth()" class="text-blue-600 cursor-pointer hover:underline">Log in here</span>.</p>
+            <p id="candidateAuthMessage" class="text-red-500 mt-3 text-sm"></p>
+        </div>
+
+        <div id="dashboardContainer" class="hidden bg-white p-10 rounded-3xl shadow-lg border border-gray-100 max-w-2xl w-full">
+            
+            <div class="flex flex-col items-center justify-center mb-10 border-b border-gray-100 pb-10">
+                <span class="text-gray-500 font-semibold mb-6 bg-gray-50 px-5 py-2 rounded-full text-sm border border-gray-200 shadow-sm" id="dashboardUserEmail"></span>
+                
+                <div class="h-40 flex items-center justify-center mt-2">
+                    <img id="dashboardCompanyLogo" class="hidden max-h-40 max-w-sm object-contain rounded-2xl shadow-lg border border-gray-200 p-6 bg-white transition-transform hover:scale-105">
+                </div>
+            </div>
+
+            <h2 class="text-2xl font-bold mb-4 text-blue-600 text-center">Configure Job Role</h2>
+
+            <label class="block text-sm font-semibold mb-2">Search or Select Role</label>
+            <input list="roles" id="roleInput" placeholder="e.g., Software Engineer" class="w-full p-3 border rounded-lg mb-4">
+            <datalist id="roles">
+                <option value="Software Engineer"><option value="Full Stack Developer"><option value="Data Scientist"><option value="Machine Learning Engineer">
+                <option value="Cloud Architect"><option value="DevOps Engineer"><option value="Mechanical Engineer"><option value="Electrical Engineer">
+                <option value="Civil Engineer"><option value="Product Manager"><option value="System Design Engineer"><option value="VLSI Engineer">
+            </datalist>
+
+            <button onclick="generateJD()" class="w-full bg-purple-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-purple-700 mb-6 transition shadow-md">
+                ✨ Generate Description with Llama 3.1
+            </button>
+            <textarea id="jdTextarea" rows="6" class="w-full p-3 border rounded-lg mb-6"></textarea>
+            <button onclick="saveAndProceed()" class="w-full bg-green-600 text-white font-bold py-3 rounded-lg hover:bg-green-700 shadow-md">
+                Save & Proceed to Resume Upload
+            </button>
+        </div>
+
+        <div id="uploadContainer" class="hidden bg-white p-10 md:p-16 rounded-3xl shadow-lg border border-gray-100 max-w-3xl w-full text-center">
+            <h2 class="text-4xl font-bold mb-4 text-gray-800">Is this resume good enough?</h2>
+            <form id="uploadForm" class="border-2 border-dashed border-gray-300 rounded-2xl p-10 hover:border-blue-500 transition cursor-pointer relative bg-gray-50/50">
+                <input type="file" id="resumeFile" accept=".pdf" required class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"/>
+                <div class="flex flex-col items-center pointer-events-none">
+                    <svg class="w-16 h-16 text-blue-500 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                    <p class="text-xl font-semibold text-gray-700">Drop the resume here or choose a file.</p>
+                </div>
+            </form>
+        </div>
+
+        <div id="loadingState" class="hidden bg-white p-16 rounded-3xl shadow-lg border border-gray-100 max-w-2xl w-full text-center flex flex-col items-center">
+            <div class="enhancv-spinner mb-8"></div>
+            <h3 class="text-2xl font-bold text-gray-800">We are scanning the file.</h3>
+        </div>
+
+        <div id="resultsDashboard" class="hidden w-full max-w-5xl flex flex-col items-center">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 w-full mb-8">
+                <div class="col-span-1 bg-white p-8 rounded-3xl shadow-sm border border-gray-100 flex flex-col items-center">
+                    <h3 class="text-gray-500 font-semibold uppercase tracking-wider mb-6">ATS Match Score</h3>
+                    <div class="relative w-40 h-40 flex items-center justify-center rounded-full border-8 border-gray-100 mb-6">
+                        <span id="scoreDisplay" class="text-5xl font-extrabold text-gray-800">0</span>
+                        <span class="text-xl text-gray-400 font-bold mt-2">/100</span>
+                    </div>
+                </div>
+                <div class="col-span-2 bg-white p-8 rounded-3xl shadow-sm border border-gray-100 h-[400px] overflow-y-auto">
+                    <h2 class="text-2xl font-bold text-gray-800 border-b pb-4 mb-4">AI Deep Analysis</h2>
+                    <div id="aiAnalysisContent" class="markdown-body text-gray-700 leading-relaxed"></div>
+                </div>
+            </div>
+            
+            <div class="flex flex-col sm:flex-row gap-4 w-full justify-center">
+                <button onclick="analyzeAnotherResume()" class="bg-gray-800 text-white font-bold py-3 px-8 rounded-full shadow-md">🔄 Analyze Another</button>
+                <button onclick="buildPerfectResume()" id="buildResumeBtn" class="bg-blue-600 text-white font-bold py-3 px-8 rounded-full shadow-md hover:bg-blue-700 transition">✨ Build Perfect Resume</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="enhancedResumeModal" class="hidden fixed inset-0 bg-gray-900 bg-opacity-80 z-50 flex justify-center items-center p-4">
+        <div class="bg-gray-100 rounded-2xl shadow-xl w-full max-w-5xl max-h-[95vh] flex flex-col">
+            
+            <div class="p-6 border-b flex justify-between items-center bg-white rounded-t-2xl">
+                <h2 class="text-2xl font-bold text-blue-600">Your Ready-to-Download Resume</h2>
+                <button onclick="closeModal()" class="text-gray-500 hover:text-red-500 font-bold text-3xl leading-none">&times;</button>
+            </div>
+
+            <div class="p-8 overflow-y-auto flex-grow flex justify-center items-start">
+                <div id="visualResumeTemplate" class="resume-page">
+                    <div class="res-header">
+                        <h1 id="resName" class="res-name">Candidate Name</h1>
+                        <h2 id="resRole" class="res-role">Target Role</h2>
+                        <p id="resContact" class="res-contact">email@domain.com | LinkedIn | Portfolio</p>
+                    </div>
+
+                    <div class="res-body">
+                        <div class="res-left">
+                            <h3 class="res-section-title" style="margin-top:0;">Skills & Expertise</h3>
+                            <p id="resSkills" class="res-text mb-6"></p>
+
+                            <h3 class="res-section-title">Strengths</h3>
+                            <ul id="resStrengths" class="res-list mb-6"></ul>
+
+                            <h3 class="res-section-title">Education</h3>
+                            <ul id="resEducation" class="res-list"></ul>
+                        </div>
+
+                        <div class="res-right">
+                            <h3 class="res-section-title" style="margin-top:0;">Professional Summary</h3>
+                            <p id="resSummary" class="res-text mb-8"></p>
+
+                            <h3 class="res-section-title">Experience</h3>
+                            <div id="resExperience" class="mb-8"></div>
+
+                            <h3 class="res-section-title">Key Achievements</h3>
+                            <ul id="resAchievements" class="res-list"></ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="p-6 border-t bg-white rounded-b-2xl flex justify-center gap-4">
+                <button onclick="downloadVisualResume()" id="downloadPdfBtn" class="bg-blue-600 w-1/2 text-white font-bold py-4 px-8 rounded-lg hover:bg-blue-700 shadow-md text-lg tracking-wide">📥 Download PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DROPDOWN & LOGOUT ---
+        function toggleDropdown() { document.getElementById('dropdownContent').classList.toggle('hidden'); }
+        window.onclick = function(e) { if (!e.target.closest('#profileMenu')) { document.getElementById('dropdownContent').classList.add('hidden'); } }
+        function handleLogout() { location.reload(); }
+
+        // --- PASSWORD TOGGLE ---
+        function togglePasswordVisibility() {
+            const passInput = document.getElementById('candidatePass');
+            if (passInput.type === "password") {
+                passInput.type = "text";
+            } else {
+                passInput.type = "password";
+            }
+        }
+
+        // --- AUTH LOGIC & DOMAIN EXTRACTION ---
+        let isLoginMode = false; 
+        function toggleCandidateAuth() {
+            isLoginMode = !isLoginMode;
+            document.getElementById('authTitle').innerText = isLoginMode ? "Recruiter Login" : "Create Account";
+            document.getElementById('candidateUser').classList.toggle('hidden', isLoginMode);
+            document.getElementById('loginBtn').classList.toggle('hidden', !isLoginMode);
+            document.getElementById('signupBtn').classList.toggle('hidden', isLoginMode);
+            document.getElementById('toggleAuthText').innerHTML = isLoginMode ? 
+                `Don't have an account? <span onclick="toggleCandidateAuth()" class="text-blue-600 cursor-pointer hover:underline">Sign up here</span>.` : 
+                `Already have an account? <span onclick="toggleCandidateAuth()" class="text-blue-600 cursor-pointer hover:underline">Log in here</span>.`;
+            document.getElementById('candidateAuthMessage').innerText = "";
+        }
+
+        async function handleCandidateAuth(action) {
+            const user = document.getElementById('candidateUser').value;
+            const email = document.getElementById('candidateEmail').value;
+            const pass = document.getElementById('candidatePass').value;
+            const msgBox = document.getElementById('candidateAuthMessage');
+            
+            // Password Validation (Requires Character + Number)
+            if (action === 'signup') {
+                const hasLetter = /[a-zA-Z]/.test(pass);
+                const hasNumber = /\d/.test(pass);
+                if (!hasLetter || !hasNumber) {
+                    msgBox.innerText = "Password must contain both letters and numbers.";
+                    return; // Stop execution if password is weak
+                }
+            }
+
+            const payload = action === 'signup' ? { username: user, email: email, password: pass } : { email: email, password: pass };
+            
+            try {
+                const response = await fetch('/' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    if (action === 'signup') {
+                        alert("Account created! Please log in.");
+                        toggleCandidateAuth();
+                    } else {
+                        // ADVANCED DOMAIN EXTRACTION
+                        let rawEmail = email.toLowerCase().trim();
+                        let domain = "google.com";
+                        let extractedCompany = "Tech";
+
+                        if (rawEmail.includes('@')) {
+                            domain = rawEmail.split('@')[1];
+                            extractedCompany = domain.split('.')[0];
+                        } else {
+                            domain = rawEmail.replace('www.', '');
+                            if (!domain.includes('.')) domain += '.com';
+                            extractedCompany = domain.split('.')[0];
+                        }
+
+                        const officialDomains = {
+                            "tcs": "tcs.com",
+                            "infosys": "infosys.com",
+                            "wipro": "wipro.com",
+                            "hcltech": "hcltech.com",
+                            "hcl": "hcltech.com",
+                            "techmahindra": "techmahindra.com",
+                            "zoho": "zoho.com",
+                            "freshworks": "freshworks.com",
+                            "mindtree": "mindtree.com",
+                            "ltts": "ltts.com",
+                            "mphasis": "mphasis.com",
+                            "capgemini": "capgemini.com",
+                            "accenture": "accenture.com",
+                            "cognizant": "cognizant.com",
+                            "dxc": "dxc.com",
+                            "epam": "epam.com",
+                            "globant": "globant.com",
+                            "mongodb": "mongodb.com",
+                            "hashicorp": "hashicorp.com",
+                            "okta": "okta.com",
+                            "twilio": "twilio.com",
+                            "unity": "unity.com",
+                            "roblox": "roblox.com",
+                            "ea": "ea.com",
+                            "spacex": "spacex.com",
+                            "tesla": "tesla.com",
+                            "siemens": "siemens.com",
+                            "bosch": "bosch.com",
+                            "honeywell": "honeywell.com",
+                            "ge": "ge.com",
+                            "abb": "abb.com",
+                            "philips": "philips.com",
+                            "nokia": "nokia.com",
+                            "ericsson": "ericsson.com",
+                            "motorola": "motorola.com",
+                            "huawei": "huawei.com",
+                            "google": "google.com",
+                            "microsoft": "microsoft.com",
+                            "amazon": "amazon.com",
+                            "apple": "apple.com",
+                            "meta": "meta.com",
+                            "ibm": "ibm.com",
+                            "oracle": "oracle.com",
+                            "intel": "intel.com",
+                            "cisco": "cisco.com",
+                            "adobe": "adobe.com"
+                        };
+
+                        if(officialDomains[extractedCompany]) {
+                            domain = officialDomains[extractedCompany];
+                        }
+
+                        localStorage.setItem("user_company_name", extractedCompany);
+
+                        // Set Dashboard Text
+                        document.getElementById('dashboardUserEmail').innerText = "Logged in as: " + email;
+                        document.getElementById('displayUsername').innerText = data.username || extractedCompany.toUpperCase();
+                        document.getElementById('displayEmail').innerText = email;
+
+                        // Setup the Nav Logo
+                        const navLogo = document.getElementById('navCompanyLogo');
+                        navLogo.src = `https://logo.clearbit.com/${domain}`;
+                        navLogo.onerror = function() { this.onerror=null; this.src=`https://www.google.com/s2/favicons?domain=${domain}&sz=64`; };
+                        navLogo.classList.remove('hidden');
+
+                        // Setup the Dashboard Big Logo
+                        const dashLogo = document.getElementById('dashboardCompanyLogo');
+                        dashLogo.src = `https://logo.clearbit.com/${domain}`;
+                        dashLogo.onerror = function() { this.onerror=null; this.src=`https://www.google.com/s2/favicons?domain=${domain}&sz=256`; };
+                        dashLogo.classList.remove('hidden');
+
+                        document.getElementById('welcomeMessage').classList.remove('hidden');
+                        document.getElementById('profileMenu').classList.remove('hidden');
+                        document.getElementById('authContainer').classList.add('hidden');
+                        document.getElementById('dashboardContainer').classList.remove('hidden');
+                    }
+                } else { 
+                    msgBox.innerText = data.message; 
+                    if (action === 'signup' && data.message.includes("already exists")) {
+                        setTimeout(() => { toggleCandidateAuth(); msgBox.innerText = "Account recognized. Please log in."; }, 1200); 
+                    }
+                }
+            } catch (error) { msgBox.innerText = "Server Error. Ensure uvicorn is running."; }
+        }
+
+        // --- DASHBOARD ---
+        async function generateJD() {
+            const company = localStorage.getItem("user_company_name") || "Tech";
+            const role = document.getElementById('roleInput').value;
+            if (!role) return alert("Please Enter or Select a Role.");
+            document.getElementById('jdTextarea').value = "Generating via Llama 3.1...";
+            try {
+                const response = await fetch('/generate_jd', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ company, role }) });
+                const data = await response.json();
+                document.getElementById('jdTextarea').value = data.description || "Error";
+            } catch { document.getElementById('jdTextarea').value = "Error connecting to AI."; }
+        }
+
+        function saveAndProceed() {
+            const jd = document.getElementById('jdTextarea').value;
+            if (!jd) return alert("Generate JD first.");
+            localStorage.setItem("saved_jd", jd);
+            document.getElementById('dashboardContainer').classList.add('hidden');
+            document.getElementById('uploadContainer').classList.remove('hidden');
+        }
+
+        // --- UPLOAD & ANALYSIS ---
+        document.getElementById('uploadForm').addEventListener('change', async (e) => {
+            const fileInput = document.getElementById('resumeFile').files[0];
+            if (!fileInput) return;
+
+            document.getElementById('uploadContainer').classList.add('hidden');
+            document.getElementById('loadingState').classList.remove('hidden');
+
+            const formData = new FormData();
+            formData.append('file', fileInput);
+            formData.append('jd_text', localStorage.getItem("saved_jd") || "");
+
+            try {
+                const response = await fetch('/analyze', { method: 'POST', body: formData });
+                const data = await response.json();
+                document.getElementById('loadingState').classList.add('hidden');
+                document.getElementById('resultsDashboard').classList.remove('hidden');
+                document.getElementById('scoreDisplay').innerText = data.ats_score ? Math.round(data.ats_score) : 0;
+                document.getElementById('aiAnalysisContent').innerHTML = marked.parse(data.llm_analysis);
+            } catch (error) { alert("Network error."); location.reload(); }
+        });
+
+        function analyzeAnotherResume() {
+            document.getElementById('resumeFile').value = ''; 
+            document.getElementById('resultsDashboard').classList.add('hidden');
+            document.getElementById('uploadContainer').classList.remove('hidden');
+        }
+
+        // --- ONE-CLICK PERFECT RESUME BUILDER ---
+        async function buildPerfectResume() {
+            const fileInput = document.getElementById('resumeFile').files[0];
+            const btn = document.getElementById('buildResumeBtn');
+            if(!fileInput) return;
+
+            btn.innerText = "⏳ Building Resume...";
+            btn.disabled = true;
+
+            const formData = new FormData();
+            formData.append('file', fileInput);
+            formData.append('jd_text', localStorage.getItem("saved_jd") || "");
+
+            try {
+                const response = await fetch('/build_resume', { method: 'POST', body: formData });
+                const result = await response.json();
+                
+                if(result.status === "success" && result.data) {
+                    const data = result.data;
+                    
+                    document.getElementById('resName').innerText = data.name || "Candidate Name";
+                    document.getElementById('resRole').innerText = data.role || "Professional";
+                    document.getElementById('resContact').innerText = data.contact || "email@domain.com";
+                    document.getElementById('resSummary').innerText = data.summary || "";
+                    document.getElementById('resSkills').innerHTML = (data.skills || []).join(" • ");
+                    
+                    document.getElementById('resStrengths').innerHTML = (data.strengths || []).map(s => `<li>${s}</li>`).join('');
+                    document.getElementById('resAchievements').innerHTML = (data.key_achievements || []).map(a => `<li>${a}</li>`).join('');
+                    document.getElementById('resEducation').innerHTML = (data.education || []).map(e => `<li>${e}</li>`).join('');
+                    
+                    document.getElementById('resExperience').innerHTML = (data.experience || []).map(exp => `
+                        <div class="exp-item">
+                            <div class="exp-title">${exp.split('-')[0] || exp}</div>
+                            <div class="res-text">${exp.split('-').slice(1).join('-')}</div>
+                        </div>
+                    `).join('');
+
+                    document.getElementById('enhancedResumeModal').classList.remove('hidden');
+                } else {
+                    alert("AI formatting failed. Please try again.");
+                }
+            } catch (error) {
+                alert("Failed to build resume.");
+            } finally {
+                btn.innerText = "✨ Build Perfect Resume";
+                btn.disabled = false;
+            }
+        }
+
+        function closeModal() { document.getElementById('enhancedResumeModal').classList.add('hidden'); }
+
+        // --- HTML TO PDF MAGIC ---
+        function downloadVisualResume() {
+            const element = document.getElementById('visualResumeTemplate');
+            const btn = document.getElementById('downloadPdfBtn');
+            btn.innerText = "Generating PDF...";
+            
+            const opt = {
+                margin:       0,
+                filename:     'Nexus_ATS_Optimized_Resume.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2 },
+                jsPDF:        { unit: 'in', format: 'a4', orientation: 'portrait' }
+            };
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                btn.innerText = "📥 Download PDF";
+            });
+        }
+    </script>
+</body>
+</html>
